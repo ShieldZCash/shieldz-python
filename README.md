@@ -108,6 +108,7 @@ Shieldz(
 
 ## Links
 
+- API reference (pdoc): https://shieldzcash.github.io/shieldz-python/
 - Docs / API quickstart: https://shieldz.cash/docs
 - Is it safe? (non-custodial proof): https://shieldz.cash/verify
 - Node/TypeScript SDK: https://github.com/ShieldZCash/shieldz-sdk
