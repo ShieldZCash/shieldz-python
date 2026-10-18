@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "shieldz"
-version = "0.1.0"
+version = "0.2.0"
 description = "Official Python SDK for Shieldz — non-custodial crypto payments with $0 fees. Zero dependencies."
 readme = "README.md"
 requires-python = ">=3.8"

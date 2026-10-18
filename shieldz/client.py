@@ -11,7 +11,7 @@ from typing import Any, Iterator, Optional
 
 from .errors import ShieldzError
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 DEFAULT_BASE_URL = "https://shieldz.cash/api/v1"
 _RETRYABLE = {429, 500, 502, 503, 504}
 
@@ -34,6 +34,9 @@ class Shieldz:
         self.max_retries = max(0, max_retries)
         self.max_retry_delay = max_retry_delay
         self.invoices = Invoices(self)
+        self.products = CatalogResource(self, "/products")
+        self.prices = CatalogResource(self, "/prices")
+        self.payment_links = CatalogResource(self, "/payment_links")
 
     def _backoff(self, attempt: int) -> float:
         base = min(self.max_retry_delay, 0.5 * (2 ** attempt))
@@ -107,7 +110,7 @@ class Invoices:
         return self._client.request("POST", "/invoices", body=params)
 
     def retrieve(self, invoice_id: str) -> Any:
-        return self._client.request("GET", f"/invoices/{urllib.parse.quote(invoice_id)}")
+        return self._client.request("GET", f"/invoices/{urllib.parse.quote(invoice_id, safe='')}")
 
     def list(self, **params: Any) -> Any:
         return self._client.request(
@@ -135,3 +138,27 @@ class Invoices:
             if not page.get("has_more") or not data:
                 return
             starting_after = data[-1]["id"]
+
+
+class CatalogResource:
+    """Products, prices and payment links: the catalog a buy button or payment
+    link sells from, so a buyer's browser never sets the price."""
+
+    def __init__(self, client: Shieldz, path: str):
+        self._client = client
+        self._path = path
+
+    def create(self, **params: Any) -> Any:
+        return self._client.request("POST", self._path, body=params)
+
+    def retrieve(self, object_id: str) -> Any:
+        return self._client.request("GET", f"{self._path}/{urllib.parse.quote(object_id, safe='')}")
+
+    def update(self, object_id: str, **params: Any) -> Any:
+        """Products: default_price_data adds a new price. Prices: only active=."""
+        return self._client.request("POST", f"{self._path}/{urllib.parse.quote(object_id, safe='')}", body=params)
+
+    def list(self, **params: Any) -> Any:
+        """Products take active=, prices product=."""
+        query = {k: (str(v).lower() if isinstance(v, bool) else v) for k, v in params.items()}
+        return self._client.request("GET", self._path, query=query)

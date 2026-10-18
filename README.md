@@ -56,6 +56,43 @@ Retryable POSTs get an auto `idempotency_key` so a retried create can't duplicat
 shieldz.invoices.create(amount_usd_cents=5000, idempotency_key="order_1234")
 ```
 
+## Products, prices & payment links
+
+Sell from a catalog, the way Stripe does: prices live in Shieldz, so a buyer's
+browser can never change what they pay.
+
+```python
+hoodie = shieldz.products.create(
+    name="Blue hoodie",
+    default_price_data={"unit_amount_usd_cents": 4999},
+)
+
+# A hosted page (link["url"]) and the target of the widget's buy button:
+#   <button data-shieldz-link="plink_…">Buy now</button>
+link = shieldz.payment_links.create(
+    line_items=[{"product": hoodie["id"], "adjustable_quantity": {"enabled": True, "maximum": 5}}],
+    collect_shipping_address=True,
+)
+
+# Or price an order on your server:
+invoice = shieldz.invoices.create(
+    line_items=[
+        {"price": hoodie["default_price"]["id"], "quantity": 2},
+        {"price_data": {"name": "Gift wrap", "unit_amount_usd_cents": 300}},
+    ],
+    client_reference_id="A-1043",
+)
+```
+
+Paid invoices carry `line_items`, `payment_link`, `client_reference_id` and,
+when the link asked for it, `shipping`.
+
+Products and payment links have no test mode: a link takes real payments
+whichever key made it. To try a priced checkout without real money, create an
+invoice with `line_items` and an `sk_test_` key. A checkout's total must be
+from $1 to $100,000. The full walkthrough is in
+[`examples/catalog.py`](examples/catalog.py).
+
 ## Webhooks
 
 Register an HTTPS endpoint in the dashboard and save the `whsec_…` signing secret. **Verify against the raw request body** (e.g. Flask):
